@@ -1,0 +1,34 @@
+{
+  "agent_name": "swiggy_crawler_agent",
+  "agent_id": "6995924efb431181b8a33697",
+  "description": "Crawls Swiggy for healthy chicken dishes near Silk Board, Bangalore",
+  "agent_type": "json",
+  "accessor": "json",
+  "has_module_outputs": false,
+  "response_schema": {
+    "type": "object",
+    "properties": {
+      "platform": { "type": "string" },
+      "dishes": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "dish_name": { "type": "string" },
+            "restaurant_name": { "type": "string" },
+            "protein_grams": { "type": "number" },
+            "calories": { "type": "number" },
+            "price_inr": { "type": "number" },
+            "cuisine_type": { "type": "string" },
+            "health_assessment": { "type": "string" },
+            "restaurant_rating": { "type": "string" },
+            "order_link": { "type": "string" }
+          },
+          "required": ["dish_name", "restaurant_name", "protein_grams", "calories", "price_inr", "cuisine_type", "health_assessment", "restaurant_rating", "order_link"]
+        }
+      },
+      "search_summary": { "type": "string" }
+    },
+    "required": ["platform", "dishes", "search_summary"]
+  }
+}

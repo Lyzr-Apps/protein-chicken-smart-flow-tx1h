@@ -1,0 +1,93 @@
+{
+  "agent_name": "chickenfit_manager_agent",
+  "agent_id": "6995928702bd75109d36fa20",
+  "description": "Health-focused food recommendation manager that coordinates platform crawlers to find, aggregate, filter, and rank healthy chicken dishes from Swiggy, Zomato, and other food delivery platforms near Silk Board, Bangalore",
+  "agent_type": "json",
+  "accessor": "json",
+  "has_module_outputs": false,
+  "response_schema": {
+    "type": "object",
+    "properties": {
+      "summary": { "type": "string" },
+      "total_dishes_found": { "type": "number" },
+      "dishes_passing_filter": { "type": "number" },
+      "top_recommendations": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "rank": { "type": "number" },
+            "dish_name": { "type": "string" },
+            "restaurant_name": { "type": "string" },
+            "platform": { "type": "string" },
+            "protein_grams": { "type": "number" },
+            "calories": { "type": "number" },
+            "price_inr": { "type": "number" },
+            "cuisine_type": { "type": "string" },
+            "health_score": { "type": "number" },
+            "health_assessment": { "type": "string" },
+            "restaurant_rating": { "type": "string" },
+            "order_link": { "type": "string" }
+          },
+          "required": ["rank", "dish_name", "restaurant_name", "platform", "protein_grams", "calories", "price_inr", "cuisine_type", "health_score", "health_assessment", "restaurant_rating", "order_link"]
+        }
+      },
+      "by_cuisine": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "cuisine": { "type": "string" },
+            "count": { "type": "number" }
+          },
+          "required": ["cuisine", "count"]
+        }
+      },
+      "by_platform": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "platform": { "type": "string" },
+            "count": { "type": "number" }
+          },
+          "required": ["platform", "count"]
+        }
+      },
+      "health_filter_criteria": { "type": "string" }
+    },
+    "required": ["summary", "total_dishes_found", "dishes_passing_filter", "top_recommendations", "by_cuisine", "by_platform", "health_filter_criteria"]
+  },
+  "example_response": {
+    "summary": "Found 25 chicken dishes across 3 platforms. 15 dishes passed the health filter (30g+ protein, under 500 calories).",
+    "total_dishes_found": 25,
+    "dishes_passing_filter": 15,
+    "top_recommendations": [
+      {
+        "rank": 1,
+        "dish_name": "Grilled Chicken Breast",
+        "restaurant_name": "FitBowl Kitchen",
+        "platform": "Swiggy",
+        "protein_grams": 42,
+        "calories": 320,
+        "price_inr": 299,
+        "cuisine_type": "Continental",
+        "health_score": 0.131,
+        "health_assessment": "Excellent high-protein, low-calorie option with lean grilled preparation",
+        "restaurant_rating": "4.3",
+        "order_link": "https://www.swiggy.com/restaurants/fitbowl-kitchen"
+      }
+    ],
+    "by_cuisine": [
+      { "cuisine": "Indian", "count": 8 },
+      { "cuisine": "Continental", "count": 4 },
+      { "cuisine": "Middle Eastern", "count": 3 }
+    ],
+    "by_platform": [
+      { "platform": "Swiggy", "count": 6 },
+      { "platform": "Zomato", "count": 5 },
+      { "platform": "Other", "count": 4 }
+    ],
+    "health_filter_criteria": "Minimum 30g protein, under 500 calories per serving"
+  }
+}

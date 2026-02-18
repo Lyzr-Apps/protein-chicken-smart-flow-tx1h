@@ -1,0 +1,65 @@
+{
+  "app_name": "ChickenFit",
+  "description": "Healthy Chicken Dish Finder - finds high-protein, low-calorie chicken dishes from food delivery platforms near Silk Board, Bangalore",
+  "pattern": "manager-subagent",
+  "nodes": [
+    {
+      "id": "input_node",
+      "type": "Input",
+      "label": "User Preferences",
+      "nodeCategory": "input"
+    },
+    {
+      "id": "manager_agent",
+      "type": "Agent",
+      "label": "ChickenFit Manager",
+      "nodeCategory": "agent",
+      "agent_id": "6995928702bd75109d36fa20",
+      "agent_name": "chickenfit_manager_agent",
+      "model": "openai/gpt-4.1"
+    },
+    {
+      "id": "swiggy_agent",
+      "type": "Agent",
+      "label": "Swiggy Crawler",
+      "nodeCategory": "agent",
+      "agent_id": "6995924efb431181b8a33697",
+      "agent_name": "swiggy_crawler_agent",
+      "model": "perplexity/sonar-pro"
+    },
+    {
+      "id": "zomato_agent",
+      "type": "Agent",
+      "label": "Zomato Crawler",
+      "nodeCategory": "agent",
+      "agent_id": "699592604a9c68de2584b836",
+      "agent_name": "zomato_crawler_agent",
+      "model": "perplexity/sonar-pro"
+    },
+    {
+      "id": "other_agent",
+      "type": "Agent",
+      "label": "Other Platforms Crawler",
+      "nodeCategory": "agent",
+      "agent_id": "6995926145c0d653e8626098",
+      "agent_name": "other_platforms_crawler_agent",
+      "model": "perplexity/sonar-pro"
+    },
+    {
+      "id": "output_node",
+      "type": "Output",
+      "label": "Ranked Results",
+      "nodeCategory": "end"
+    }
+  ],
+  "edges": [
+    { "source": "input_node", "target": "manager_agent" },
+    { "source": "manager_agent", "target": "swiggy_agent" },
+    { "source": "manager_agent", "target": "zomato_agent" },
+    { "source": "manager_agent", "target": "other_agent" },
+    { "source": "swiggy_agent", "target": "manager_agent" },
+    { "source": "zomato_agent", "target": "manager_agent" },
+    { "source": "other_agent", "target": "manager_agent" },
+    { "source": "manager_agent", "target": "output_node" }
+  ]
+}

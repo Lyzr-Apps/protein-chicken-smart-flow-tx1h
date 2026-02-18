@@ -1,0 +1,46 @@
+{
+  "app_name": "ChickenFit",
+  "pattern": "manager-subagent",
+  "agents": {
+    "chickenfit_manager_agent": {
+      "agent_id": "6995928702bd75109d36fa20",
+      "name": "chickenfit_manager_agent",
+      "role": "manager",
+      "model": "openai/gpt-4.1",
+      "provider_id": "openai",
+      "managed_agents": [
+        "6995924efb431181b8a33697",
+        "699592604a9c68de2584b836",
+        "6995926145c0d653e8626098"
+      ]
+    },
+    "swiggy_crawler_agent": {
+      "agent_id": "6995924efb431181b8a33697",
+      "name": "swiggy_crawler_agent",
+      "role": "sub-agent",
+      "model": "perplexity/sonar-pro",
+      "provider_id": "perplexity"
+    },
+    "zomato_crawler_agent": {
+      "agent_id": "699592604a9c68de2584b836",
+      "name": "zomato_crawler_agent",
+      "role": "sub-agent",
+      "model": "perplexity/sonar-pro",
+      "provider_id": "perplexity"
+    },
+    "other_platforms_crawler_agent": {
+      "agent_id": "6995926145c0d653e8626098",
+      "name": "other_platforms_crawler_agent",
+      "role": "sub-agent",
+      "model": "perplexity/sonar-pro",
+      "provider_id": "perplexity"
+    }
+  },
+  "primary_agent_id": "6995928702bd75109d36fa20",
+  "all_agent_ids": [
+    "6995928702bd75109d36fa20",
+    "6995924efb431181b8a33697",
+    "699592604a9c68de2584b836",
+    "6995926145c0d653e8626098"
+  ]
+}
