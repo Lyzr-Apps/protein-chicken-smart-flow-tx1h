@@ -1,14 +1,17 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { callAIAgent } from '@/lib/aiAgent'
 import { useLyzrAgentEvents } from '@/lib/lyzrAgentEvents'
-import { AgentActivityPanel } from '@/components/AgentActivityPanel'
-import { FiSearch, FiFilter, FiExternalLink, FiMapPin, FiChevronDown, FiChevronUp, FiRefreshCw, FiAlertCircle, FiCheck, FiX } from 'react-icons/fi'
+import type { LyzrAgentEvent } from '@/lib/lyzrAgentEvents'
+import { FiSearch, FiFilter, FiExternalLink, FiMapPin, FiChevronDown, FiChevronUp, FiRefreshCw, FiAlertCircle, FiCheck, FiX, FiActivity, FiCpu, FiZap, FiMessageSquare } from 'react-icons/fi'
 import { GiChickenLeg } from 'react-icons/gi'
 import { IoFlameOutline } from 'react-icons/io5'
 import { MdHealthAndSafety, MdOutlineSort } from 'react-icons/md'
 import { BiDish } from 'react-icons/bi'
+import { VscDebugConsole } from 'react-icons/vsc'
+import { HiOutlineLightBulb } from 'react-icons/hi'
+import { AiOutlineRobot } from 'react-icons/ai'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -71,27 +74,32 @@ const SORT_OPTIONS = [
 ]
 
 const SAMPLE_RESPONSE: ChickenFitResponse = {
-  summary: 'Found 25 chicken dishes across 3 platforms. 15 dishes passed the health filter (30g+ protein, under 500 calories). Top options offer excellent protein-to-calorie ratios from trusted restaurants near Silk Board.',
-  total_dishes_found: 25,
-  dishes_passing_filter: 15,
+  summary: 'Found 45 chicken dishes across 3 platforms. 32 dishes passed the health filter (30g+ protein, under 500 calories). Top options offer excellent protein-to-calorie ratios from trusted restaurants near Silk Board.',
+  total_dishes_found: 45,
+  dishes_passing_filter: 32,
   top_recommendations: [
     { rank: 1, dish_name: 'Grilled Chicken Breast Bowl', restaurant_name: 'FitBowl Kitchen', platform: 'Swiggy', protein_grams: 42, calories: 320, price_inr: 299, cuisine_type: 'Continental', health_score: 9.2, health_assessment: 'Excellent high-protein, low-calorie option with lean grilled preparation', restaurant_rating: '4.3', order_link: 'https://www.swiggy.com/restaurants/fitbowl-kitchen' },
     { rank: 2, dish_name: 'Tandoori Chicken Salad', restaurant_name: 'Healthy Bytes', platform: 'Zomato', protein_grams: 38, calories: 280, price_inr: 349, cuisine_type: 'Indian', health_score: 8.9, health_assessment: 'Great lean protein with fresh vegetables and yogurt-based marinade', restaurant_rating: '4.5', order_link: 'https://www.zomato.com/bangalore/healthy-bytes' },
     { rank: 3, dish_name: 'Chicken Shawarma Plate', restaurant_name: 'Al Bait', platform: 'Swiggy', protein_grams: 35, calories: 410, price_inr: 259, cuisine_type: 'Middle Eastern', health_score: 7.8, health_assessment: 'Good protein content with moderate calories from hummus and pita', restaurant_rating: '4.1', order_link: 'https://www.swiggy.com/restaurants/al-bait' },
     { rank: 4, dish_name: 'Pepper Chicken Stir-Fry', restaurant_name: 'WokFit', platform: 'Zomato', protein_grams: 36, calories: 350, price_inr: 279, cuisine_type: 'Chinese', health_score: 7.5, health_assessment: 'Stir-fried with minimal oil, good protein with moderate veggies', restaurant_rating: '4.2', order_link: 'https://www.zomato.com/bangalore/wokfit' },
     { rank: 5, dish_name: 'Chicken Tikka Meal', restaurant_name: 'Spice Route', platform: 'Other', protein_grams: 40, calories: 450, price_inr: 199, cuisine_type: 'Indian', health_score: 7.2, health_assessment: 'Classic high-protein option, slightly higher calories from accompaniments', restaurant_rating: '4.0', order_link: 'https://www.eatfit.in/chicken-tikka' },
+    { rank: 6, dish_name: 'Herb Roasted Chicken', restaurant_name: 'Green Kitchen', platform: 'Swiggy', protein_grams: 44, calories: 380, price_inr: 329, cuisine_type: 'Continental', health_score: 8.5, health_assessment: 'Herb-roasted with minimal fat, excellent protein density', restaurant_rating: '4.4', order_link: 'https://www.swiggy.com/restaurants/green-kitchen' },
+    { rank: 7, dish_name: 'Chicken Kebab Platter', restaurant_name: 'Kebab Corner', platform: 'Zomato', protein_grams: 37, calories: 360, price_inr: 249, cuisine_type: 'Middle Eastern', health_score: 7.6, health_assessment: 'Lean kebabs with fresh accompaniments', restaurant_rating: '4.0', order_link: 'https://www.zomato.com/bangalore/kebab-corner' },
+    { rank: 8, dish_name: 'Thai Basil Chicken Bowl', restaurant_name: 'BowlFit', platform: 'Other', protein_grams: 33, calories: 340, price_inr: 309, cuisine_type: 'Thai', health_score: 7.1, health_assessment: 'Light Thai preparation with basil and minimal oil', restaurant_rating: '4.1', order_link: 'https://www.eatfit.in/thai-basil-chicken' },
   ],
   by_cuisine: [
-    { cuisine: 'Indian', count: 8 },
-    { cuisine: 'Continental', count: 4 },
-    { cuisine: 'Middle Eastern', count: 3 },
-    { cuisine: 'Chinese', count: 3 },
-    { cuisine: 'Thai', count: 2 },
+    { cuisine: 'Indian', count: 12 },
+    { cuisine: 'Continental', count: 8 },
+    { cuisine: 'Middle Eastern', count: 6 },
+    { cuisine: 'Chinese', count: 5 },
+    { cuisine: 'Thai', count: 4 },
+    { cuisine: 'Mediterranean', count: 3 },
+    { cuisine: 'South Indian', count: 2 },
   ],
   by_platform: [
-    { platform: 'Swiggy', count: 6 },
-    { platform: 'Zomato', count: 5 },
-    { platform: 'Other', count: 4 },
+    { platform: 'Swiggy', count: 14 },
+    { platform: 'Zomato', count: 11 },
+    { platform: 'Other', count: 7 },
   ],
   health_filter_criteria: 'Minimum 30g protein, under 500 calories per serving',
 }
@@ -122,28 +130,268 @@ function getBarColor(index: number): string {
   return colors[index % colors.length] ?? 'bg-gray-500'
 }
 
-function renderMarkdown(text: string) {
-  if (!text) return null
-  return (
-    <div className="space-y-2">
-      {text.split('\n').map((line, i) => {
-        if (line.startsWith('### ')) return <h4 key={i} className="font-semibold text-sm mt-3 mb-1">{line.slice(4)}</h4>
-        if (line.startsWith('## ')) return <h3 key={i} className="font-semibold text-base mt-3 mb-1">{line.slice(3)}</h3>
-        if (line.startsWith('# ')) return <h2 key={i} className="font-bold text-lg mt-4 mb-2">{line.slice(2)}</h2>
-        if (line.startsWith('- ') || line.startsWith('* ')) return <li key={i} className="ml-4 list-disc text-sm">{formatInline(line.slice(2))}</li>
-        if (/^\d+\.\s/.test(line)) return <li key={i} className="ml-4 list-decimal text-sm">{formatInline(line.replace(/^\d+\.\s/, ''))}</li>
-        if (!line.trim()) return <div key={i} className="h-1" />
-        return <p key={i} className="text-sm">{formatInline(line)}</p>
-      })}
-    </div>
-  )
+function getEventIcon(event: LyzrAgentEvent) {
+  if (event.thinking || event.event_type === 'thinking_log' || event.event_type === 'thinking' || event.feature?.includes('thinking')) {
+    return HiOutlineLightBulb
+  }
+  if (event.event_type === 'llm_generation') return FiMessageSquare
+  if (event.event_type === 'tool_calling' || event.event_type === 'tool_calling_iteration' || event.feature === 'tool_calling') return FiCpu
+  return FiZap
 }
 
-function formatInline(text: string) {
-  const parts = text.split(/\*\*(.*?)\*\*/g)
-  if (parts.length === 1) return text
-  return parts.map((part, i) =>
-    i % 2 === 1 ? <strong key={i} className="font-semibold">{part}</strong> : part
+function getEventBorderColor(event: LyzrAgentEvent): string {
+  if (event.status === 'completed' || event.status === 'success') return 'border-l-green-500'
+  if (event.status === 'failed') return 'border-l-red-500'
+  if (event.thinking || event.event_type === 'thinking_log') return 'border-l-purple-500'
+  if (event.event_type === 'tool_calling') return 'border-l-blue-500'
+  return 'border-l-gray-300'
+}
+
+function getEventStatusBadge(status: string): string {
+  if (status === 'completed' || status === 'success') return 'bg-green-100 text-green-700'
+  if (status === 'failed') return 'bg-red-100 text-red-700'
+  if (status === 'in_progress') return 'bg-blue-100 text-blue-700'
+  return 'bg-gray-100 text-gray-600'
+}
+
+function formatEventTime(timestamp: string): string {
+  try {
+    const date = new Date(timestamp)
+    return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  } catch {
+    return ''
+  }
+}
+
+// ─── Agent Thinking & Logs Panel ─────────────────────────────────────────────
+
+function AgentThinkingPanel({
+  events,
+  thinkingEvents,
+  lastThinkingMessage,
+  activeAgentName,
+  isConnected,
+  isProcessing,
+  isSearchComplete,
+}: {
+  events: LyzrAgentEvent[]
+  thinkingEvents: LyzrAgentEvent[]
+  lastThinkingMessage: string | null
+  activeAgentName: string | null
+  isConnected: boolean
+  isProcessing: boolean
+  isSearchComplete: boolean
+}) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [activeTab, setActiveTab] = useState<'thinking' | 'logs'>('thinking')
+  const safeEvents = Array.isArray(events) ? events : []
+  const safeThinking = Array.isArray(thinkingEvents) ? thinkingEvents : []
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight
+    }
+  }, [safeEvents, safeThinking, activeTab])
+
+  const agentStages = [
+    { name: 'Manager Agent', key: 'manager', desc: 'Coordinating sub-agents' },
+    { name: 'Swiggy Crawler', key: 'swiggy', desc: 'Searching Swiggy' },
+    { name: 'Zomato Crawler', key: 'zomato', desc: 'Searching Zomato' },
+    { name: 'Other Platforms', key: 'other', desc: 'Searching other platforms' },
+  ]
+
+  const currentAgentLower = (activeAgentName ?? '').toLowerCase()
+
+  return (
+    <div className="bg-gray-900 rounded-2xl border border-gray-700 overflow-hidden shadow-xl">
+      {/* Panel Header */}
+      <div className="bg-gradient-to-r from-gray-800 to-gray-900 px-5 py-4 border-b border-gray-700">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="h-8 w-8 rounded-lg bg-purple-600/20 border border-purple-500/30 flex items-center justify-center">
+              <AiOutlineRobot className="h-4 w-4 text-purple-400" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-white">Agent Activity Monitor</h3>
+              <p className="text-[10px] text-gray-400 mt-0.5">
+                {isProcessing ? 'Live - watching agent execution' : isSearchComplete ? 'Search complete' : 'Waiting for search to begin'}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {isConnected && (
+              <span className="flex items-center gap-1.5 px-2.5 py-1 bg-green-900/40 border border-green-700/50 rounded-full">
+                <span className="h-1.5 w-1.5 rounded-full bg-green-400 animate-pulse" />
+                <span className="text-[10px] text-green-400 font-medium">LIVE</span>
+              </span>
+            )}
+            <span className="text-[10px] text-gray-500 bg-gray-800 px-2 py-1 rounded-full">
+              {safeEvents.length} events
+            </span>
+          </div>
+        </div>
+
+        {/* Agent Pipeline Status */}
+        {isProcessing && (
+          <div className="flex items-center gap-2 mt-4 overflow-x-auto pb-1">
+            {agentStages.map((stage, i) => {
+              const isActive = currentAgentLower.includes(stage.key)
+              return (
+                <div key={stage.key} className="flex items-center gap-2 flex-shrink-0">
+                  <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[10px] font-medium transition-all duration-300
+                    ${isActive
+                      ? 'bg-purple-900/50 border-purple-500/50 text-purple-300 shadow-lg shadow-purple-500/10'
+                      : 'bg-gray-800/50 border-gray-700/50 text-gray-500'
+                    }`}>
+                    {isActive && <span className="h-1.5 w-1.5 rounded-full bg-purple-400 animate-pulse" />}
+                    {stage.name}
+                  </div>
+                  {i < agentStages.length - 1 && (
+                    <span className="text-gray-600 text-[10px]">--</span>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Current Thinking Spotlight */}
+      {isProcessing && lastThinkingMessage && (
+        <div className="px-5 py-4 bg-gradient-to-r from-purple-900/30 to-indigo-900/20 border-b border-gray-700">
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5 h-6 w-6 rounded-md bg-purple-500/20 border border-purple-500/30 flex items-center justify-center flex-shrink-0">
+              <HiOutlineLightBulb className="h-3.5 w-3.5 text-purple-400" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-1.5">
+                <span className="text-[10px] font-bold text-purple-400 uppercase tracking-wider">Agent Thinking</span>
+                {activeAgentName && (
+                  <span className="text-[10px] text-gray-500 bg-gray-800 px-2 py-0.5 rounded-full">{activeAgentName}</span>
+                )}
+              </div>
+              <p className="text-xs text-gray-300 leading-relaxed whitespace-pre-wrap">{lastThinkingMessage}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tabs */}
+      <div className="flex border-b border-gray-700">
+        <button
+          onClick={() => setActiveTab('thinking')}
+          className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-xs font-medium transition-colors
+            ${activeTab === 'thinking'
+              ? 'text-purple-400 border-b-2 border-purple-400 bg-purple-900/10'
+              : 'text-gray-500 hover:text-gray-300'
+            }`}
+        >
+          <HiOutlineLightBulb className="h-3.5 w-3.5" />
+          Thinking ({safeThinking.length})
+        </button>
+        <button
+          onClick={() => setActiveTab('logs')}
+          className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-xs font-medium transition-colors
+            ${activeTab === 'logs'
+              ? 'text-blue-400 border-b-2 border-blue-400 bg-blue-900/10'
+              : 'text-gray-500 hover:text-gray-300'
+            }`}
+        >
+          <VscDebugConsole className="h-3.5 w-3.5" />
+          All Logs ({safeEvents.length})
+        </button>
+      </div>
+
+      {/* Content */}
+      <div ref={scrollRef} className="max-h-80 overflow-y-auto p-4 space-y-2 custom-scrollbar">
+        {activeTab === 'thinking' ? (
+          safeThinking.length === 0 ? (
+            <div className="text-center py-10">
+              <HiOutlineLightBulb className="h-8 w-8 text-gray-600 mx-auto mb-2" />
+              <p className="text-xs text-gray-500">
+                {isProcessing ? 'Waiting for agent reasoning...' : 'Agent thinking will appear here during search'}
+              </p>
+            </div>
+          ) : (
+            safeThinking.map((event, i) => {
+              const content = event.thinking || event.message
+              return (
+                <div key={`t-${event.log_id}-${i}`} className="flex items-start gap-3 p-3 rounded-lg bg-gray-800/50 border border-gray-700/50 hover:border-purple-700/30 transition-colors">
+                  <div className="mt-0.5 h-6 w-6 rounded-md bg-purple-500/15 flex items-center justify-center flex-shrink-0">
+                    <HiOutlineLightBulb className="h-3.5 w-3.5 text-purple-400" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      {event.agent_name && (
+                        <span className="text-[10px] text-purple-400 font-semibold">{event.agent_name}</span>
+                      )}
+                      <span className="text-[10px] text-gray-600">{formatEventTime(event.timestamp)}</span>
+                    </div>
+                    <p className="text-xs text-gray-300 leading-relaxed whitespace-pre-wrap">{content}</p>
+                  </div>
+                </div>
+              )
+            })
+          )
+        ) : (
+          safeEvents.length === 0 ? (
+            <div className="text-center py-10">
+              <VscDebugConsole className="h-8 w-8 text-gray-600 mx-auto mb-2" />
+              <p className="text-xs text-gray-500">
+                {isProcessing ? 'Waiting for events...' : 'Event logs will appear here during search'}
+              </p>
+            </div>
+          ) : (
+            safeEvents.slice(-50).map((event, i) => {
+              const Icon = getEventIcon(event)
+              return (
+                <div
+                  key={`e-${event.log_id}-${i}`}
+                  className={`flex items-start gap-3 p-3 rounded-lg bg-gray-800/40 border-l-2 border border-gray-700/30 hover:bg-gray-800/60 transition-colors ${getEventBorderColor(event)}`}
+                >
+                  <div className="mt-0.5 h-6 w-6 rounded-md bg-gray-700/50 flex items-center justify-center flex-shrink-0">
+                    <Icon className="h-3.5 w-3.5 text-gray-400" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap mb-1">
+                      <span className="text-[10px] font-semibold text-gray-300">{event.feature || event.event_type}</span>
+                      <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-medium ${getEventStatusBadge(event.status)}`}>
+                        {event.status}
+                      </span>
+                      {event.agent_name && (
+                        <span className="text-[9px] text-gray-500 bg-gray-800 px-1.5 py-0.5 rounded-full">{event.agent_name}</span>
+                      )}
+                    </div>
+                    {event.message && (
+                      <p className="text-[11px] text-gray-400 leading-relaxed line-clamp-3">{event.message}</p>
+                    )}
+                    {event.tool_name && (
+                      <p className="text-[10px] text-blue-400 mt-1 font-medium">Tool: {event.tool_name}</p>
+                    )}
+                    <span className="text-[9px] text-gray-600 mt-1 block">{formatEventTime(event.timestamp)}</span>
+                  </div>
+                </div>
+              )
+            })
+          )
+        )}
+      </div>
+
+      {/* Footer */}
+      <div className="px-4 py-2.5 border-t border-gray-700 bg-gray-800/50 flex items-center justify-between">
+        <span className="text-[10px] text-gray-500">
+          {isProcessing ? (
+            <span className="flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-orange-400 animate-pulse" />
+              Processing...
+            </span>
+          ) : 'Ready'}
+        </span>
+        <span className="text-[10px] text-gray-600">
+          {safeThinking.length} thinking / {safeEvents.length} total events
+        </span>
+      </div>
+    </div>
   )
 }
 
@@ -156,11 +404,11 @@ function LoadingState() {
     { name: 'Other Platforms', color: 'from-blue-400 to-blue-600', dotColor: 'bg-blue-400' },
   ]
   return (
-    <div className="mt-8 space-y-6">
+    <div className="space-y-6">
       <div className="text-center">
         <div className="inline-flex items-center gap-3 px-6 py-3 bg-white rounded-full shadow-md border border-gray-100">
           <div className="h-5 w-5 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
-          <span className="text-sm font-medium text-gray-700">Searching across Swiggy, Zomato & more...</span>
+          <span className="text-sm font-medium text-gray-700">Searching across Swiggy, Zomato & more for maximum options...</span>
         </div>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
@@ -175,8 +423,9 @@ function LoadingState() {
               <div className="space-y-2">
                 <div className="h-3 bg-gray-100 rounded-full animate-pulse mx-auto w-3/4" />
                 <div className="h-3 bg-gray-100 rounded-full animate-pulse mx-auto w-1/2" />
+                <div className="h-3 bg-gray-100 rounded-full animate-pulse mx-auto w-2/3" />
               </div>
-              <p className="text-xs text-gray-400 mt-3">Crawling dishes...</p>
+              <p className="text-xs text-gray-400 mt-3">Crawling 15-25 dishes...</p>
             </div>
           </div>
         ))}
@@ -323,18 +572,24 @@ export default function Page() {
   const [response, setResponse] = useState<ChickenFitResponse | null>(null)
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [showSampleData, setShowSampleData] = useState(false)
-  const [showActivityPanel, setShowActivityPanel] = useState(false)
+  const [isSearchComplete, setIsSearchComplete] = useState(false)
 
   // Client-side filters on results
   const [sortBy, setSortBy] = useState('rank')
   const [filterPlatform, setFilterPlatform] = useState('All')
   const [filterCuisine, setFilterCuisine] = useState('All')
 
+  // Pagination
+  const [visibleCount, setVisibleCount] = useState(12)
+
   // Agent activity monitoring
   const agentActivity = useLyzrAgentEvents(sessionId)
 
   // Determine display data
   const displayData = showSampleData && !response ? SAMPLE_RESPONSE : response
+
+  // Track whether the panel should show
+  const showAgentPanel = loading || isSearchComplete || agentActivity.events.length > 0
 
   // Handle search
   const handleSearch = async () => {
@@ -344,6 +599,8 @@ export default function Page() {
     setFilterPlatform('All')
     setFilterCuisine('All')
     setSortBy('rank')
+    setVisibleCount(12)
+    setIsSearchComplete(false)
 
     agentActivity.reset()
     agentActivity.setProcessing(true)
@@ -353,7 +610,7 @@ export default function Page() {
 - Maximum budget: ${budget} INR
 - Minimum protein: ${proteinMin}g
 - Maximum calories: ${maxCalories}
-Show me the top options ranked by health score and price.`
+Return the MAXIMUM number of options possible. I want to see ALL qualifying dishes ranked by health score and price. Aim for 30-50+ recommendations from all platforms combined.`
 
     try {
       const result = await callAIAgent(message, AGENT_ID)
@@ -377,6 +634,7 @@ Show me the top options ranked by health score and price.`
       setError(err instanceof Error ? err.message : 'An unexpected error occurred.')
     } finally {
       setLoading(false)
+      setIsSearchComplete(true)
       agentActivity.setProcessing(false)
     }
   }
@@ -417,6 +675,8 @@ Show me the top options ranked by health score and price.`
   }
 
   const filteredDishes = getFilteredDishes()
+  const visibleDishes = filteredDishes.slice(0, visibleCount)
+  const hasMore = filteredDishes.length > visibleCount
   const byCuisine = displayData && Array.isArray(displayData?.by_cuisine) ? displayData.by_cuisine : []
   const byPlatform = displayData && Array.isArray(displayData?.by_platform) ? displayData.by_platform : []
 
@@ -433,7 +693,7 @@ Show me the top options ranked by health score and price.`
           <div className="absolute bottom-5 right-20 h-48 w-48 rounded-full bg-white" />
           <div className="absolute top-20 right-1/3 h-20 w-20 rounded-full bg-white" />
         </div>
-        <div className="relative max-w-6xl mx-auto px-4 py-10 sm:py-14">
+        <div className="relative max-w-7xl mx-auto px-4 py-10 sm:py-14">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <div className="flex items-center gap-3 mb-2">
@@ -466,7 +726,7 @@ Show me the top options ranked by health score and price.`
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-6 sm:py-8">
+      <main className="max-w-7xl mx-auto px-4 py-6 sm:py-8">
         {/* Search / Preferences Form */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-lg -mt-8 relative z-10 p-5 sm:p-6 mb-8">
           <div className="flex items-center gap-2 mb-5">
@@ -572,6 +832,21 @@ Show me the top options ranked by health score and price.`
           </button>
         </div>
 
+        {/* Agent Thinking & Logs Panel — Always Visible During/After Search */}
+        {showAgentPanel && (
+          <div className="mb-8">
+            <AgentThinkingPanel
+              events={agentActivity.events}
+              thinkingEvents={agentActivity.thinkingEvents}
+              lastThinkingMessage={agentActivity.lastThinkingMessage}
+              activeAgentName={agentActivity.activeAgentName}
+              isConnected={agentActivity.isConnected}
+              isProcessing={loading}
+              isSearchComplete={isSearchComplete}
+            />
+          </div>
+        )}
+
         {/* Loading State */}
         {loading && <LoadingState />}
 
@@ -634,7 +909,7 @@ Show me the top options ranked by health score and price.`
             {/* Summary Text */}
             {displayData?.summary && (
               <div className="bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-100 rounded-xl p-5">
-                <div className="text-sm text-gray-700">{renderMarkdown(displayData.summary)}</div>
+                <p className="text-sm text-gray-700 leading-relaxed">{displayData.summary}</p>
               </div>
             )}
 
@@ -694,12 +969,26 @@ Show me the top options ranked by health score and price.`
             </div>
 
             {/* Dish Cards Grid */}
-            {filteredDishes.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {filteredDishes.map((dish, idx) => (
-                  <DishCard key={`${dish?.dish_name ?? 'dish'}-${idx}`} dish={dish} />
-                ))}
-              </div>
+            {visibleDishes.length > 0 ? (
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {visibleDishes.map((dish, idx) => (
+                    <DishCard key={`${dish?.dish_name ?? 'dish'}-${idx}`} dish={dish} />
+                  ))}
+                </div>
+                {/* Load More */}
+                {hasMore && (
+                  <div className="text-center pt-2">
+                    <button
+                      onClick={() => setVisibleCount((prev) => prev + 12)}
+                      className="inline-flex items-center gap-2 px-6 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition-colors shadow-sm"
+                    >
+                      <FiChevronDown className="h-4 w-4" />
+                      Load More ({filteredDishes.length - visibleCount} remaining)
+                    </button>
+                  </div>
+                )}
+              </>
             ) : (
               <div className="text-center py-12 bg-white rounded-xl border border-gray-100">
                 <FiX className="h-8 w-8 text-gray-300 mx-auto mb-3" />
@@ -727,34 +1016,16 @@ Show me the top options ranked by health score and price.`
         {/* Agent Info Section */}
         <div className="mt-10 mb-6">
           <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <div className="h-2 w-2 rounded-full bg-green-500" />
-                <h3 className="font-semibold text-gray-800 text-xs uppercase tracking-wider">Agents Powering ChickenFit</h3>
-              </div>
-              <button
-                onClick={() => setShowActivityPanel(!showActivityPanel)}
-                className="text-xs text-orange-600 hover:text-orange-700 font-medium flex items-center gap-1"
-              >
-                {showActivityPanel ? (
-                  <>
-                    <FiChevronUp className="h-3 w-3" />
-                    Hide Activity
-                  </>
-                ) : (
-                  <>
-                    <FiChevronDown className="h-3 w-3" />
-                    Show Activity
-                  </>
-                )}
-              </button>
+            <div className="flex items-center gap-2 mb-3">
+              <div className="h-2 w-2 rounded-full bg-green-500" />
+              <h3 className="font-semibold text-gray-800 text-xs uppercase tracking-wider">Agents Powering ChickenFit</h3>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {[
-                { name: 'ChickenFit Manager', purpose: 'Coordinates all sub-agents and aggregates results', id: AGENT_ID, isManager: true },
-                { name: 'Swiggy Crawler', purpose: 'Searches Swiggy for chicken dishes', id: 'sub-swiggy', isManager: false },
-                { name: 'Zomato Crawler', purpose: 'Searches Zomato for chicken dishes', id: 'sub-zomato', isManager: false },
-                { name: 'Other Platforms', purpose: 'Searches additional food platforms', id: 'sub-other', isManager: false },
+                { name: 'ChickenFit Manager', purpose: 'Coordinates sub-agents, aggregates & ranks results', id: AGENT_ID, isManager: true },
+                { name: 'Swiggy Crawler', purpose: 'Searches Swiggy for 15-25 chicken dishes', id: 'sub-swiggy', isManager: false },
+                { name: 'Zomato Crawler', purpose: 'Searches Zomato for 15-25 chicken dishes', id: 'sub-zomato', isManager: false },
+                { name: 'Other Platforms', purpose: 'Searches EatFit, FreshMenu, Faasos & more', id: 'sub-other', isManager: false },
               ].map((agent) => (
                 <div key={agent.id} className="flex items-start gap-2.5 p-3 rounded-lg bg-gray-50 border border-gray-100">
                   <div className={`h-2 w-2 rounded-full mt-1.5 flex-shrink-0 ${loading && agent.isManager ? 'bg-orange-500 animate-pulse' : 'bg-gray-300'}`} />
@@ -765,21 +1036,6 @@ Show me the top options ranked by health score and price.`
                 </div>
               ))}
             </div>
-
-            {/* Agent Activity Panel */}
-            {showActivityPanel && (
-              <div className="mt-4 rounded-lg overflow-hidden" style={{ maxHeight: '384px' }}>
-                <AgentActivityPanel
-                  isConnected={agentActivity.isConnected}
-                  events={agentActivity.events}
-                  thinkingEvents={agentActivity.thinkingEvents}
-                  lastThinkingMessage={agentActivity.lastThinkingMessage}
-                  activeAgentId={agentActivity.activeAgentId}
-                  activeAgentName={agentActivity.activeAgentName}
-                  isProcessing={agentActivity.isProcessing}
-                />
-              </div>
-            )}
           </div>
         </div>
       </main>
@@ -788,6 +1044,23 @@ Show me the top options ranked by health score and price.`
       <footer className="border-t border-gray-100 bg-white py-4 text-center">
         <p className="text-xs text-gray-400">ChickenFit - Healthy Chicken Dish Finder | Powered by Lyzr Agent Studio</p>
       </footer>
+
+      {/* Custom scrollbar styles for the dark panel */}
+      <style jsx global>{`
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: #374151;
+          border-radius: 3px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: #4b5563;
+        }
+      `}</style>
     </div>
   )
 }
